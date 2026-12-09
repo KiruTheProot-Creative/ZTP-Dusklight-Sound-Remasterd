@@ -6,9 +6,7 @@
 # Example (remove the leading # to enable):
 #   0x01000000   remix/example_track.ast
 #
-# First-run TEST mapping: Kakariko Village plays a placeholder music-box loop.
-# Delete or comment out this line once you have heard it work.
-0x01000026  remix/test_music_box.ast  # Z2BGM_KAKARIKO
+0x010000A9  remix/file_select.ast  # Z2BGM_MENU_SELECT (file select screen)
 #
 # Options:
 #   yield_to_battle = 1    Remix steps aside when the game starts battle/sub music (experimental).
