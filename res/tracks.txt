@@ -7,6 +7,7 @@
 #   0x01000000   remix/example_track.ast
 #
 0x010000A9  remix/file_select.ast  # Z2BGM_MENU_SELECT (file select screen)
+0x01000005  remix/ordon_day.ast    # Z2BGM_TOAL_VILLEGE (Ordon Village, day)
 #
 # Options:
 #   yield_to_battle = 1    Remix steps aside when the game starts battle/sub music (experimental).
