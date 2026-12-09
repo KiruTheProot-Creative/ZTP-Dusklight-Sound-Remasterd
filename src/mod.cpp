@@ -65,9 +65,14 @@ bool g_yieldToBattle = true;
 
 // Title sound swap.
 constexpr uint32_t kSeEnterGame = 0x00000001;       // Z2SE_ENTER_GAME (section 0, group 0)
-constexpr uint16_t kTitleMainWave = 4074;           // drum key 3: gets the new sound
-constexpr uint16_t kTitleLayerWaves[] = {4077, 4650};  // drum keys 6 and 11: silenced
+constexpr uint16_t kTitleMainWave = 4074;   // drum key 3: plays at normal speed
+constexpr uint16_t kTitleDoubleWave = 4650; // drum key 11: plays at the same moment, but the game
+                                            // pitches it to ~0.8375x, so its file is tagged with a
+                                            // higher sample rate (57314 Hz) to cancel that out.
+                                            // Same samples -> the two copies stack (~+5 dB).
+constexpr uint16_t kTitleSilentWave = 4077; // drum key 6: also replays ~0.2 s later -> silenced
 constexpr const char* kTitleSound = "res/sfx/title_enter.wav";
+constexpr const char* kTitleSoundDouble = "res/sfx/title_enter_slotb.wav";
 constexpr const char* kSilence = "res/sfx/silence.wav";
 std::vector<AudioWaveHandle> g_titleWaves;  // non-empty = swap active
 bool g_titleSoundEnabled = true;
@@ -84,11 +89,13 @@ void title_sound_on() {
         return;
     }
     g_titleWaves.push_back(h);
-    for (const uint16_t w : kTitleLayerWaves) {
-        if (svc_audio_res->replace_wave(mod_ctx, AUDIO_WAVE_BANK_SOUND_EFFECTS, w, kSilence,
-                nullptr, &h) == MOD_OK) {
-            g_titleWaves.push_back(h);
-        }
+    if (svc_audio_res->replace_wave(mod_ctx, AUDIO_WAVE_BANK_SOUND_EFFECTS, kTitleDoubleWave,
+            kTitleSoundDouble, nullptr, &h) == MOD_OK) {
+        g_titleWaves.push_back(h);
+    }
+    if (svc_audio_res->replace_wave(mod_ctx, AUDIO_WAVE_BANK_SOUND_EFFECTS, kTitleSilentWave,
+            kSilence, nullptr, &h) == MOD_OK) {
+        g_titleWaves.push_back(h);
     }
     svc_log->info(mod_ctx, "title sound: swapped in");
 }
