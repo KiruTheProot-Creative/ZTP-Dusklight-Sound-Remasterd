@@ -1,0 +1,16 @@
+# TP Remix Music - track mapping
+#
+# One mapping per line:   <sequence BGM id, hex>   <.ast file, relative to overlay/Audiores/Stream/>
+# The ids are in docs/sequenced_tracks.txt (name + id). Put each remix at
+#   overlay/Audiores/Stream/<that path>
+# Example (remove the leading # to enable):
+#   0x01000000   remix/example_track.ast
+#
+# First-run TEST mapping: Kakariko Village plays a placeholder music-box loop.
+# Delete or comment out this line once you have heard it work.
+0x01000026  remix/test_music_box.ast  # Z2BGM_KAKARIKO
+#
+# Options:
+#   yield_to_battle = 1    Remix steps aside when the game starts battle/sub music (experimental).
+#                          Set to 0 to keep the remix playing through battles.
+yield_to_battle = 1

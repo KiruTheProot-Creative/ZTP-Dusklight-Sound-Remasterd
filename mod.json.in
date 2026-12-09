@@ -1,0 +1,7 @@
+{
+  "id": "dev.local.tp_remix_music",
+  "name": "TP Remix Music (plugin)",
+  "version": "@PROJECT_VERSION@",
+  "author": "you + Claude",
+  "description": "Plays your remixed streams in place of the game's sequenced music tracks. Mapping lives in res/tracks.txt."
+}
