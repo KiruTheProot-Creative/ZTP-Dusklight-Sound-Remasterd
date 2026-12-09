@@ -39,6 +39,8 @@ IMPORT_SERVICE(HookService, svc_hook);
 DEFINE_HOOK_SYMBOL("Z2SeqMgr::bgmStart", void(Z2SeqMgr*, uint32_t, uint32_t, int32_t), BgmStart);
 DEFINE_HOOK_SYMBOL("Z2SeqMgr::subBgmStart", void(Z2SeqMgr*, uint32_t), SubBgmStart);
 DEFINE_HOOK_SYMBOL("Z2SeqMgr::subBgmStop", void(Z2SeqMgr*), SubBgmStop);
+// Runs after every zone change once the area's music has been decided (safety net, see below).
+DEFINE_HOOK_SYMBOL("Z2SceneMgr::sceneBgmStart", void(void*), SceneBgmStart);
 
 // --- Title "press Start" sound (Z2SE_TITLE_ENTER) ---
 // The game builds that sound from three drum-set samples (SE bank, waves 4074/4077/4650).
@@ -176,6 +178,28 @@ void on_sub_bgm_stop_post(ModContext*, void* args, void*, void*) {
     }
 }
 
+// Safety net after a zone change: some stage changes stop *all* streams while the sequence keeps
+// playing (the game doesn't restart music that is already running, so bgmStart never fires).
+// If this area's music is one of ours and nothing is streaming, start the remix again.
+void on_scene_bgm_start_post(ModContext*, void*, void*, void*) {
+    Z2SeqMgr* seq = Z2GetSeqMgr();
+    if (seq == nullptr) {
+        return;
+    }
+    const uint32_t mainId = seq->getMainBgmID();
+    if (!g_remix.contains(mainId)) {
+        return;
+    }
+    if (seq->getStreamBgmID() != 0xFFFFFFFF) {
+        return;  // our remix (or a game stream, e.g. a cutscene) is already playing
+    }
+    if (g_yieldToBattle && seq->getSubBgmID() != 0xFFFFFFFF) {
+        return;  // battle music is up; on_sub_bgm_stop_post brings the remix back
+    }
+    svc_log->info(mod_ctx, "zone change: remix was stopped, restarting it");
+    start_remix(seq, mainId);
+}
+
 std::string trim(const std::string& s) {
     const auto b = s.find_first_not_of(" \t\r\n");
     if (b == std::string::npos) {
@@ -225,6 +249,13 @@ int load_tracks() {
 
         const std::string discPath = std::string(kStreamDir) + file;
         AudioSoundTableStreamInfo info = *svc_audio_res->default_stream_info;
+        // On a zone change, Z2SceneMgr stops every stream whose type is NOT the "alt" stream type
+        // (Z2SceneMgr.cpp, the stream_list loop before the scene BGM is decided). The SDK maps
+        // stop_on_scene_change = true to that alt type, so despite the name, *true* is the setting
+        // that keeps the remix alive between zones that share the same music (e.g. Ordon's areas).
+        // It still stops whenever the game stops or changes the music (bgmStop / bgmStart /
+        // another stream), so it never leaks into an area with different music.
+        info.stop_on_scene_change = true;
         AudioSoundTableHandle handle = 0;
         uint16_t streamIndex = 0;
         const ModResult r = svc_audio_res->add_sound_table_stream(
@@ -257,6 +288,9 @@ MOD_EXPORT ModResult mod_initialize(ModError* error) {
             "could not hook Z2SeqMgr::bgmStart (this Dusklight build may not allow it)");
     }
     // Battle yielding is a nice-to-have: if these hooks fail, keep going without it.
+    if (mods::hook::add_post<SceneBgmStart>(on_scene_bgm_start_post) != MOD_OK) {
+        svc_log->warn(mod_ctx, "could not hook Z2SceneMgr::sceneBgmStart; no restart after zone changes");
+    }
     if (mods::hook::add_pre<SubBgmStart>(on_sub_bgm_start_pre) != MOD_OK ||
         mods::hook::add_post<SubBgmStop>(on_sub_bgm_stop_post) != MOD_OK)
     {
