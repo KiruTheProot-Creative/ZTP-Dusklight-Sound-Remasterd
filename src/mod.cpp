@@ -132,6 +132,10 @@ void start_remix(Z2SeqMgr* seq, uint32_t bgmId) {
     snprintf(msg, sizeof(msg), "starting remix for bgm 0x%08X", bgmId);
     svc_log->info(mod_ctx, msg);
     seq->bgmStreamPrepare(it->second.streamId);
+    // bgmStreamPrepare starts a 60-frame crossfade of the sequence (BGM_CROSS_FADEOUT_TIME),
+    // so the original would be audible for ~1 s while the stream loads. Silence it right away.
+    // (The game restores this fader itself once no stream is playing.)
+    seq->mStreamBgmMaster.forceOut();
     seq->bgmStreamPlay();
 }
 
